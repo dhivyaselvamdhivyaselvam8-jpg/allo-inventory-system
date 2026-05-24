@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
+
+export async function POST(
+  req: Request,
+  { params }: { params: { id: string } }
+) {
+  const reservation =
+    await prisma.reservation.findUnique({
+      where: {
+        id: params.id,
+      },
+    });
+
+  if (!reservation) {
+    return NextResponse.json(
+      { error: "Reservation not found" },
+      { status: 404 }
+    );
+  }
+
+  await prisma.product.update({
+    where: {
+      id: reservation.productId,
+    },
+    data: {
+      quantity: {
+        increment: reservation.quantity,
+      },
+    },
+  });
+
+  const updatedReservation =
+    await prisma.reservation.update({
+      where: {
+        id: params.id,
+      },
+      data: {
+        status: "released",
+      },
+    });
+
+  return NextResponse.json(
+    updatedReservation
+  );
+}
